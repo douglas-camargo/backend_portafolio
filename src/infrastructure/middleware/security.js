@@ -32,6 +32,12 @@ const contactRateLimit = createRateLimit(
   'Demasiadas solicitudes de contacto. Por favor, espera antes de intentar nuevamente.'
 );
 
+const pingRateLimit = createRateLimit(
+  13 * 60 * 1000, // 13 minutos
+  1, // máximo 1 petición
+  'Demasiadas solicitudes de ping. Por favor, espera 13 minutos antes de intentar nuevamente.'
+);
+
 const generalRateLimit = createRateLimit(
   15 * 60 * 1000,
   100,
@@ -198,8 +204,70 @@ const generateToken = (payload) => {
   });
 };
 
+// Middleware para detectar patrones sospechosos de DDoS
+const ddosProtection = (req, res, next) => {
+  const userAgent = req.get('User-Agent') || '';
+  const ip = req.realIP || req.ip;
+  
+  // Detectar User-Agents sospechosos
+  const suspiciousPatterns = [
+    /bot/i, /crawler/i, /spider/i, /scraper/i,
+    /curl/i, /wget/i, /python/i, /java/i,
+    /masscan/i, /nmap/i, /sqlmap/i
+  ];
+  
+  const isSuspicious = suspiciousPatterns.some(pattern => pattern.test(userAgent));
+  
+  if (isSuspicious) {
+    console.log(`Petición sospechosa detectada - IP: ${ip}, User-Agent: ${userAgent}`);
+    return res.status(403).json({
+      success: false,
+      message: 'Acceso denegado'
+    });
+  }
+  
+  next();
+};
+
+// Middleware adicional para endpoints sensibles (auth, contact)
+const sensitiveEndpointProtection = (req, res, next) => {
+  const userAgent = req.get('User-Agent') || '';
+  const ip = req.realIP || req.ip;
+  const contentType = req.get('Content-Type') || '';
+  
+  // Detectar patrones más específicos para endpoints sensibles
+  const sensitivePatterns = [
+    /sqlmap/i, /burp/i, /zap/i, /nikto/i, /dirb/i, /gobuster/i,
+    /hydra/i, /medusa/i, /john/i, /hashcat/i, /aircrack/i,
+    /metasploit/i, /nmap/i, /masscan/i, /angryip/i,
+    /postman/i, /insomnia/i, /thunder/i, /restclient/i
+  ];
+  
+  // Verificar Content-Type para endpoints POST
+  if (req.method === 'POST' && !contentType.includes('application/json')) {
+    console.log(`Content-Type inválido detectado - IP: ${ip}, Content-Type: ${contentType}`);
+    return res.status(400).json({
+      success: false,
+      message: 'Content-Type debe ser application/json'
+    });
+  }
+  
+  const isSuspicious = sensitivePatterns.some(pattern => pattern.test(userAgent));
+  
+  if (isSuspicious) {
+    console.log(`Herramienta de hacking detectada - IP: ${ip}, User-Agent: ${userAgent}`);
+    return res.status(403).json({
+      success: false,
+      message: 'Acceso denegado'
+    });
+  }
+  
+  next();
+};
+
 module.exports = {
   citasRateLimit: contactRateLimit,
+  pingRateLimit,
   generalRateLimit,
   corsOptions,
   validateInput,
@@ -208,6 +276,8 @@ module.exports = {
   validateApiKey,
   authenticateToken,
   generateToken,
+  ddosProtection,
+  sensitiveEndpointProtection,
   helmet: helmet({
     contentSecurityPolicy: {
       directives: {
