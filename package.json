@@ -1,0 +1,39 @@
+{
+  "name": "backend-portafolio",
+  "version": "2.0.0",
+  "description": "API backend para formulario de contacto del portafolio de software",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "crypto-js": "^4.2.0",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "express-rate-limit": "^7.1.5",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "nodemailer": "^6.9.7"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  },
+  "keywords": [
+    "express",
+    "api",
+    "email",
+    "portfolio",
+    "contact-form",
+    "hexagonal-architecture",
+    "nodejs",
+    "backend"
+  ],
+  "author": "Douglas Alexander Camargo Suarez",
+  "license": "MIT",
+  "engines": {
+    "node": ">=14.0.0",
+    "npm": ">=6.0.0"
+  }
+}
