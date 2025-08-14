@@ -50,7 +50,7 @@ const corsOptions = {
           'http://localhost:4173',
           'http://localhost:8080',
           'http://localhost:3000',
-          'https://tu-portafolio.vercel.app'
+          'https://portafolio-gray-pi.vercel.app/'
         ];
     
     if (process.env.NODE_ENV === 'development') {
