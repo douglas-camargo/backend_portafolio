@@ -13,6 +13,7 @@ const {
   validateApiKey,
   generateToken,
   ddosProtection,
+  renderDebug,
   sensitiveEndpointProtection
 } = require('../middleware/security');
 
@@ -84,7 +85,7 @@ class App {
     this.app.use('/api/contact', createContactRoutes(contactRepository, emailService));
 
     // Endpoint ping para mantener el servidor activo
-    this.app.get('/ping', ddosProtection, pingRateLimit, (req, res) => {
+    this.app.get('/ping', renderDebug, ddosProtection, pingRateLimit, (req, res) => {
       res.status(200).json({
         success: true,
         message: 'Servidor activo',

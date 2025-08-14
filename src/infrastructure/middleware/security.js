@@ -15,7 +15,32 @@ const createRateLimit = (windowMs = 15 * 60 * 1000, max = 100, message = 'Demasi
     legacyHeaders: false,
     skipSuccessfulRequests: false,
     skipFailedRequests: false,
-    keyGenerator: (req) => req.realIP || req.ip,
+    keyGenerator: (req) => {
+      // Detección mejorada de IP real para Render y otros servicios
+      let realIP = req.headers['x-forwarded-for'];
+      
+      if (realIP) {
+        // x-forwarded-for puede contener múltiples IPs separadas por comas
+        realIP = realIP.split(',')[0].trim();
+      } else {
+        // Fallbacks para diferentes servicios
+        realIP = req.headers['x-real-ip'] ||
+                 req.headers['cf-connecting-ip'] ||
+                 req.headers['x-client-ip'] ||
+                 req.connection?.remoteAddress ||
+                 req.socket?.remoteAddress ||
+                 req.ip ||
+                 'unknown';
+      }
+      
+      // Para Render, si no hay IP real, usar User-Agent como fallback
+      if (realIP === 'unknown' || realIP === '::1' || realIP === '127.0.0.1') {
+        const userAgent = req.get('User-Agent') || 'unknown';
+        realIP = `ua-${userAgent.substring(0, 50)}`;
+      }
+      
+      return realIP;
+    },
     handler: (req, res) => {
       res.status(429).json({
         success: false,
@@ -236,6 +261,35 @@ const ddosProtection = (req, res, next) => {
   next();
 };
 
+// Middleware de debug específico para Render
+const renderDebug = (req, res, next) => {
+  const realIP = req.headers['x-forwarded-for']?.split(',')[0]?.trim() ||
+                 req.headers['x-real-ip'] ||
+                 req.headers['cf-connecting-ip'] ||
+                 req.headers['x-client-ip'] ||
+                 req.connection?.remoteAddress ||
+                 req.socket?.remoteAddress ||
+                 req.ip ||
+                 'unknown';
+  
+  const userAgent = req.get('User-Agent') || 'unknown';
+  const finalIP = realIP === 'unknown' || realIP === '::1' || realIP === '127.0.0.1' 
+    ? `ua-${userAgent.substring(0, 50)}` 
+    : realIP;
+  
+  console.log(`[RENDER DEBUG] Endpoint: ${req.url}`);
+  console.log(`[RENDER DEBUG] IP detectada: ${finalIP}`);
+  console.log(`[RENDER DEBUG] Headers relevantes:`, {
+    'x-forwarded-for': req.headers['x-forwarded-for'],
+    'x-real-ip': req.headers['x-real-ip'],
+    'cf-connecting-ip': req.headers['cf-connecting-ip'],
+    'x-client-ip': req.headers['x-client-ip'],
+    'user-agent': userAgent.substring(0, 100)
+  });
+  
+  next();
+};
+
 // Middleware adicional para endpoints sensibles (auth, contact)
 const sensitiveEndpointProtection = (req, res, next) => {
   const userAgent = req.get('User-Agent') || '';
@@ -285,6 +339,7 @@ module.exports = {
   authenticateToken,
   generateToken,
   ddosProtection,
+  renderDebug,
   sensitiveEndpointProtection,
   helmet: helmet({
     contentSecurityPolicy: {
