@@ -34,8 +34,15 @@ const contactRateLimit = createRateLimit(
 
 const pingRateLimit = createRateLimit(
   13 * 60 * 1000, // 13 minutos
-  1, // máximo 1 petición
+  1, // máximo 1 petición cada 13 minutos
   'Demasiadas solicitudes de ping. Por favor, espera 13 minutos antes de intentar nuevamente.'
+);
+
+// Rate limit más flexible para ping (permite peticiones cada 2 minutos)
+const pingFlexibleRateLimit = createRateLimit(
+  2 * 60 * 1000, // 2 minutos
+  1, // máximo 1 petición cada 2 minutos
+  'Demasiadas solicitudes de ping. Por favor, espera 2 minutos antes de intentar nuevamente.'
 );
 
 const generalRateLimit = createRateLimit(
@@ -268,6 +275,7 @@ const sensitiveEndpointProtection = (req, res, next) => {
 module.exports = {
   citasRateLimit: contactRateLimit,
   pingRateLimit,
+  pingFlexibleRateLimit,
   generalRateLimit,
   corsOptions,
   validateInput,
