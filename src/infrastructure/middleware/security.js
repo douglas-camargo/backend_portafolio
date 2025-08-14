@@ -241,11 +241,21 @@ const ddosProtection = (req, res, next) => {
   const userAgent = req.get('User-Agent') || '';
   const ip = req.realIP || req.ip;
   
-  // Detectar User-Agents sospechosos
+  // Solo permitir UptimeRobot
+  const isUptimeRobot = /uptimerobot/i.test(userAgent);
+  
+  if (isUptimeRobot) {
+    return next(); // Permitir solo UptimeRobot
+  }
+  
+  // Detectar User-Agents sospechosos (incluyendo otros servicios de monitoreo)
   const suspiciousPatterns = [
     /bot/i, /crawler/i, /spider/i, /scraper/i,
     /curl/i, /wget/i, /python/i, /java/i,
-    /masscan/i, /nmap/i, /sqlmap/i
+    /masscan/i, /nmap/i, /sqlmap/i,
+    /pingdom/i, /statuscake/i, /monitor\.us/i,
+    /site24x7/i, /freshping/i, /betteruptime/i, /updown\.io/i,
+    /cronitor/i, /healthchecks\.io/i, /deadmanssnitch/i
   ];
   
   const isSuspicious = suspiciousPatterns.some(pattern => pattern.test(userAgent));
@@ -261,34 +271,7 @@ const ddosProtection = (req, res, next) => {
   next();
 };
 
-// Middleware de debug específico para Render
-const renderDebug = (req, res, next) => {
-  const realIP = req.headers['x-forwarded-for']?.split(',')[0]?.trim() ||
-                 req.headers['x-real-ip'] ||
-                 req.headers['cf-connecting-ip'] ||
-                 req.headers['x-client-ip'] ||
-                 req.connection?.remoteAddress ||
-                 req.socket?.remoteAddress ||
-                 req.ip ||
-                 'unknown';
-  
-  const userAgent = req.get('User-Agent') || 'unknown';
-  const finalIP = realIP === 'unknown' || realIP === '::1' || realIP === '127.0.0.1' 
-    ? `ua-${userAgent.substring(0, 50)}` 
-    : realIP;
-  
-  console.log(`[RENDER DEBUG] Endpoint: ${req.url}`);
-  console.log(`[RENDER DEBUG] IP detectada: ${finalIP}`);
-  console.log(`[RENDER DEBUG] Headers relevantes:`, {
-    'x-forwarded-for': req.headers['x-forwarded-for'],
-    'x-real-ip': req.headers['x-real-ip'],
-    'cf-connecting-ip': req.headers['cf-connecting-ip'],
-    'x-client-ip': req.headers['x-client-ip'],
-    'user-agent': userAgent.substring(0, 100)
-  });
-  
-  next();
-};
+
 
 // Middleware adicional para endpoints sensibles (auth, contact)
 const sensitiveEndpointProtection = (req, res, next) => {
@@ -339,7 +322,6 @@ module.exports = {
   authenticateToken,
   generateToken,
   ddosProtection,
-  renderDebug,
   sensitiveEndpointProtection,
   helmet: helmet({
     contentSecurityPolicy: {
