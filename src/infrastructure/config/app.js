@@ -7,6 +7,7 @@ const {
   corsOptions, 
   generalRateLimit, 
   pingRateLimit,
+  pingFlexibleRateLimit,
   securityLogger, 
   securityHeaders,
   validateApiKey,
