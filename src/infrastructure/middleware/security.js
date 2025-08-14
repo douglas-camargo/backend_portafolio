@@ -50,7 +50,7 @@ const corsOptions = {
           'http://localhost:4173',
           'http://localhost:8080',
           'http://localhost:3000',
-          'https://portafolio-gray-pi.vercel.app/'
+          'https://portafolio-gray-pi.vercel.app'
         ];
     
     if (process.env.NODE_ENV === 'development') {
@@ -59,9 +59,14 @@ const corsOptions = {
     
     if (!origin) return callback(null, true);
     
-    if (allowedOrigins.indexOf(origin) !== -1) {
+    // Normalizar el origen removiendo la barra final si existe
+    const normalizedOrigin = origin.endsWith('/') ? origin.slice(0, -1) : origin;
+    
+    if (allowedOrigins.indexOf(normalizedOrigin) !== -1) {
       callback(null, true);
     } else {
+      console.log(`CORS bloqueado para origen: ${origin} (normalizado: ${normalizedOrigin})`);
+      console.log(`Orígenes permitidos:`, allowedOrigins);
       callback(new Error('No permitido por CORS'));
     }
   },
@@ -210,7 +215,7 @@ module.exports = {
         styleSrc: ["'self'", "'unsafe-inline'"],
         scriptSrc: ["'self'"],
         imgSrc: ["'self'", "data:", "https:"],
-        connectSrc: ["'self'"],
+        connectSrc: ["'self'", "https://portafolio-gray-pi.vercel.app"],
         fontSrc: ["'self'"],
         objectSrc: ["'none'"],
         mediaSrc: ["'self'"],
