@@ -6,10 +6,13 @@ const {
   helmet, 
   corsOptions, 
   generalRateLimit, 
+  pingRateLimit,
   securityLogger, 
   securityHeaders,
   validateApiKey,
-  generateToken
+  generateToken,
+  ddosProtection,
+  sensitiveEndpointProtection
 } = require('../middleware/security');
 
 const { handleEncryptedCredentials } = require('../middleware/encryption');
@@ -79,7 +82,17 @@ class App {
     const emailService = new NodemailerAdapter();
     this.app.use('/api/contact', createContactRoutes(contactRepository, emailService));
 
-    this.app.post('/api/auth/token', handleEncryptedCredentials, (req, res) => {
+    // Endpoint ping para mantener el servidor activo
+    this.app.get('/ping', ddosProtection, pingRateLimit, (req, res) => {
+      res.status(200).json({
+        success: true,
+        message: 'Servidor activo',
+        timestamp: new Date().toISOString(),
+        uptime: process.uptime()
+      });
+    });
+
+    this.app.post('/api/auth/token', ddosProtection, sensitiveEndpointProtection, handleEncryptedCredentials, (req, res) => {
       try {
         const { clientId, clientSecret } = req.body;
         
